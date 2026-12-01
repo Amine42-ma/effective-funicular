@@ -11,6 +11,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Show files in repo root
+        run: ls -la
+
       - name: Unzip project
         run: unzip -q BlockWorld-v0.8-github.zip -d project
 
