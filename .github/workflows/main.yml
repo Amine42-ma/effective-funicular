@@ -50,12 +50,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android platform and build-tools
+      # حزمة Android SDK مثبّتة مسبقاً على ubuntu-latest (ANDROID_HOME).
+      # لا نستخدم android-actions/setup-android لأن خطوة الموافقة على التراخيص فيها فشلت.
+      # نقبل التراخيص بأنفسنا ثم نثبّت المنصة وأدوات البناء.
+      - name: Set up Android SDK (licenses, platform, build-tools)
         shell: bash
-        run: sdkmanager "platforms;android-34" "build-tools;34.0.0"
+        run: |
+          set -u
+          set +o pipefail
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER" || { echo "::error::sdkmanager not found at $SDKMANAGER"; exit 1; }
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          ls -la "$ANDROID_HOME/licenses"
+          yes | "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" | grep -v '^\[' || true
+          test -d "$ANDROID_HOME/platforms/android-34" || { echo "::error::platform android-34 missing"; exit 1; }
+          test -x "$ANDROID_HOME/build-tools/34.0.0/apksigner" || { echo "::error::build-tools 34.0.0 missing"; exit 1; }
+          echo "Android SDK ready"
 
       # المشروع بلا gradlew، لذلك نحدد نسخة Gradle هنا (AGP 8.5.2 يحتاج 8.7 أو أحدث)
       - name: Set up Gradle
